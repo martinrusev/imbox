@@ -127,7 +127,7 @@ def decode_param(param):
         if match:
             for encoding, type_, code in match:
                 if type_ == "Q":
-                    value = quopri.decodestring(code)
+                    value = quopri.decodestring(code, header=True)
                 elif type_ == "B":
                     value = code.encode()
                     missing_padding = len(value) % 4
