@@ -508,6 +508,23 @@ class TestParseEmail:
 
 
 class TestParseAttachment:
+    @pytest.mark.parametrize(
+        ("filename", "expected"),
+        [
+            ("=?UTF-8?Q?M=C3=BCller__2026=5F12.pdf?=", "Müller  2026_12.pdf"),
+            ("report_2026.pdf", "report_2026.pdf"),
+        ],
+    )
+    def test_attachment_filename_spaces(self, filename, expected):
+        message = (
+            'Content-Type: multipart/mixed; boundary="part"\n\n'
+            "--part\n"
+            "Content-Type: application/pdf\n"
+            f'Content-Disposition: attachment; filename="{filename}"\n\n'
+            "data\n--part--\n"
+        )
+        assert parse_email(message).attachments[0]["filename"] == expected
+
     def test_parse_attachment(self, raw_email_with_trailing_semicolon):
         parsed_email = parse_email(raw_email_with_trailing_semicolon)
         assert len(parsed_email.attachments) == 1
