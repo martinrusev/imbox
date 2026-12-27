@@ -24,6 +24,7 @@ class Imbox:
             port=config.port,
             ssl_context=None,
             starttls=config.starttls,
+            timeout=config.timeout,
         )
 
         self.hostname = config.imap_url
