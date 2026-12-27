@@ -22,6 +22,7 @@ class Config:
     ssl_context: str
     starttls: bool
     port: int = 993
+    timeout: float | None = None
 
 
 class LogOutputType(Enum):
