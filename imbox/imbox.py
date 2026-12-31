@@ -58,7 +58,9 @@ class Imbox:
         self.logout()
 
     def logout(self):
-        self.connection.close()
+        # A failed SELECT leaves the connection in AUTH, where CLOSE is invalid.
+        if self.connection.state == "SELECTED":
+            self.connection.close()
         self.connection.logout()
         logger.info(f"Disconnected from IMAP Server {self.username}@{self.hostname}")
 
