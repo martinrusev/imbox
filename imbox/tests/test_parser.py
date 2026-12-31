@@ -508,6 +508,23 @@ class TestParseEmail:
 
 
 class TestParseAttachment:
+    @pytest.mark.parametrize(
+        ("parameter", "expected"),
+        [
+            ("filename*=utf-8''%E6%8A%A5%E5%91%8A%202026.pdf", "报告 2026.pdf"),
+            ("filename*=iso-8859-1'fr'caf%E9.pdf", "café.pdf"),
+            ("filename=cafe.pdf; filename*=utf-8''caf%C3%A9.pdf", "café.pdf"),
+            ("filename*0*=utf-8''caf%C3;\r\n filename*1*=%A9%20;\r\n filename*2=notes.pdf", "café notes.pdf"),
+            ('filename*0="=?utf-8?Q?caf=C3=A9?="; filename*1=".pdf"', "café.pdf"),
+            ('filename="report%202026.pdf"', "report%202026.pdf"),
+        ],
+    )
+    def test_attachment_filename_encoding(self, parameter, expected):
+        raw = f"Content-Type: application/pdf\r\nContent-Disposition: attachment; {parameter}\r\n\r\npayload"
+        attachment = parse_email(raw).attachments[0]
+        assert attachment["filename"] == expected
+        assert attachment["content"].getvalue() == b"payload"
+
     def test_parse_attachment(self, raw_email_with_trailing_semicolon):
         parsed_email = parse_email(raw_email_with_trailing_semicolon)
         assert len(parsed_email.attachments) == 1
