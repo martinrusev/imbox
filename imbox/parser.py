@@ -189,6 +189,14 @@ def parse_attachment(message_part):
                 "content": io.BytesIO(file_data),
                 "content-id": message_part.get("Content-ID", None),
             }
+            # Prefer an RFC 2231 filename over a plain fallback. The email parser
+            # joins continuations into a single (charset, language, value) tuple.
+            if "filename*" in content_disposition.lower():
+                for name, value in message_part.get_params(header="content-disposition"):
+                    if name == "filename" and isinstance(value, tuple):
+                        attachment["filename"] = email.utils.collapse_rfc2231_value(value)
+                        break
+
             filename_parts = []
             for param in dispositions[1:]:
                 if param:
@@ -196,7 +204,7 @@ def parse_attachment(message_part):
 
                     # Check for split filename
                     s_name = name.rstrip("*").split("*")
-                    if s_name[0] == "filename":
+                    if s_name[0] == "filename" and "filename" not in attachment:
                         try:
                             # If this is a split file name - use the number after the * as an index to insert this part
                             if len(s_name) > 1 and s_name[1] != "":
@@ -210,7 +218,7 @@ def parse_attachment(message_part):
                     if "create-date" in name:
                         attachment["create-date"] = value
 
-            attachment["filename"] = "".join(filename_parts)
+            attachment.setdefault("filename", "".join(filename_parts))
             return attachment
 
     return None
