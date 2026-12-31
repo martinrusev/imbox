@@ -34,11 +34,22 @@ class Messages:
         logger.debug(f"Fetch all messages for UID in {self._uid_list}")
 
     def fetch_email_by_uid(self, uid):
-        _, data = self.connection.uid("fetch", uid, "(BODY.PEEK[] FLAGS)")
-        logger.debug(f"Fetched message for UID {int(uid)}")
+        status, data = self.connection.uid("fetch", uid, "(BODY.PEEK[] FLAGS)")
+        if status != "OK":
+            raise imaplib.IMAP4.error(data[-1] if data and data[-1] else f"FETCH failed for UID {int(uid)}")
 
-        raw_headers = data[0][0] + data[1]
-        raw_email = data[0][1]
+        # Unsolicited flag updates are bytes. imaplib returns the requested
+        # body as a (prefix, literal) tuple followed by the rest of that response.
+        for index, part in enumerate(data):
+            if isinstance(part, tuple) and index + 1 < len(data) and isinstance(data[index + 1], bytes):
+                prefix, raw_email = part
+                raw_headers = prefix + data[index + 1]
+                break
+        else:
+            # A UID can disappear between SEARCH and FETCH even when FETCH succeeds.
+            raise imaplib.IMAP4.error(f"No message returned for UID {int(uid)}")
+
+        logger.debug(f"Fetched message for UID {int(uid)}")
 
         email = EmailObject(
             uid=int(uid),
